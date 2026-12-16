@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: wisecow
-          image: wisecow:v1
-          imagePullPolicy: Never
+          image: ghcr.io/oscar-047/wisecow:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 4499
