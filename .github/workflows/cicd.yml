@@ -1,4 +1,4 @@
-name: Build and Push Wisecow to GHCR
+name: Build, Push and Deploy Wisecow
 
 on:
   push:
@@ -16,6 +16,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+
+    outputs:
+      image-tag: ${{ steps.meta.outputs.version }}
 
     steps:
       - name: Checkout repository
@@ -47,3 +50,43 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  deploy:
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create Kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: wisecow-cd
+
+      - name: Log in to GHCR (for cluster image pull)
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Load image from GHCR into Kind
+        run: |
+          docker pull ghcr.io/${{ github.actor }}/wisecow:${{ needs.build-and-push.outputs.image-tag }}
+          kind load docker-image ghcr.io/${{ github.actor }}/wisecow:${{ needs.build-and-push.outputs.image-tag }} --name wisecow-cd
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl apply -f deployment.yaml
+          kubectl apply -f service.yaml
+          kubectl set image deployment/wisecow wisecow=ghcr.io/${{ github.actor }}/wisecow:${{ needs.build-and-push.outputs.image-tag }}
+          kubectl rollout status deployment/wisecow --timeout=120s
+
+      - name: Verify deployment
+        run: |
+          kubectl get pods -l app=wisecow
+          kubectl get svc wisecow
+          kubectl get endpoints wisecow
+          kubectl run curl-test --image=curlimages/curl --rm -it --restart=Never -- curl -s http://wisecow
