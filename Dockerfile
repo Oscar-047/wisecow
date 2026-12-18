@@ -1,6 +1,13 @@
 FROM ubuntu:22.04
 
-RUN apt-get update && apt-get install -y --no-install-recommends fortune-mod fortunes-min cowsay netcat-openbsd && rm -rf /var/lib/apt/lists/*
+RUN printf 'Acquire::Retries "6";\n' > /etc/apt/apt.conf.d/80-retries && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        fortune-mod \
+        fortunes-min \
+        cowsay \
+        netcat-openbsd && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

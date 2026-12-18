@@ -5,3 +5,4 @@ LICENSE
 .dockerignore
 Dockerfile
 Document.txt
+build.log

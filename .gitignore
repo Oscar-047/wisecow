@@ -1,5 +1,17 @@
+build.log
+Document.txt
+
+.vscode/
+*.swp
+
+.env
 *.pem
 *.key
 *.pub
 yes
 yes.pub
+
+response
+
+tls.key
+tls.crt
