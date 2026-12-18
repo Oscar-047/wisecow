@@ -1,28 +1,48 @@
-# Cow wisdom web server
+# Wisecow on Kubernetes
 
-## Prerequisites
+This project packages a small Bash app called Wisecow and runs it on Kubernetes.
+The app serves a random quote inside a cow using HTTP on port 4499.
 
-```
-sudo apt install fortune-mod cowsay -y
-```
+## What I Built
 
-## How to use?
+ File and  What it does
 
-1. Run `./wisecow.sh`
-2. Point the browser to server port (default 4499)
+ `Dockerfile` :Builds the container image 
+ `deployment.yaml` : Runs the app in Kubernetes 
+ `service.yaml` : Gives the app a stable internal address 
+ `ingress.yaml` : Exposes the app with HTTPS 
+ `kind-config.yaml` : Sets up a local Kubernetes cluster 
+ `.github/workflows/cicd.yml` : Builds and deploys automatically on push 
+ `scripts/system-health-monitor.sh` : Checks CPU, memory, disk, and processes 
+ `scripts/app-health-checker.sh` : Checks if an app is up or down 
 
-## What to expect?
-![wisecow](https://github.com/nyrahul/wisecow/assets/9133227/8d6bfde3-4a5a-480e-8d55-3fef60300d98)
+## Run the Container
 
-# Problem Statement
-Deploy the wisecow application as a k8s app
+## bash
+docker build -t wisecow:v1 .
+docker run -dt -p 4499:4499 wisecow:v1
+curl http://localhost:4499
 
-## Requirement
-1. Create Dockerfile for the image and corresponding k8s manifest to deploy in k8s env. The wisecow service should be exposed as k8s service.
-2. Github action for creating new image when changes are made to this repo
-3. [Challenge goal]: Enable secure TLS communication for the wisecow app.
 
-## Expected Artifacts
-1. Github repo containing the app with corresponding dockerfile, k8s manifest, any other artifacts needed.
-2. Github repo with corresponding github action.
-3. Github repo should be kept private and the access should be enabled for following github IDs: nyrahul
+## Run the Container
+
+Build the image:
+
+### bash
+docker build -t wisecow:v1 .
+
+### Run Container
+docker run -dt -p 4499:4499 wisecow:v1
+
+
+## Deploy to Kubernetes
+
+These commands use Kind (Kubernetes in Docker). You need Docker running first.
+
+Create the cluster:
+
+## bash
+kind create cluster --name wisecow-cluster --config kind-config.yaml
+
+## Load the image into the cluster
+kind load docker-image ghcr.io/oscar-047/wisecow:latest --name wisecow-cluster
